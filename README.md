@@ -8,7 +8,7 @@ A deterministic multi-agent simulator that manages 50 separately mandated portfo
 make run
 ```
 
-Use Python 3.11 or later and Make. The sample market and client book are generated from seed 7 as part of the run. The CLI writes a JSON summary to standard output and exits with code 2 on invalid input or any reconciliation failure. The application uses only the Python standard library.
+Use Python 3.11 or later and Make. The sample market and client book are generated from seed 7 as part of the run. The Make target also builds an offline report at `portfolio-dashboard.html`. The CLI writes a JSON summary to standard output and exits with code 2 on invalid input or any reconciliation failure. The application uses only the Python standard library.
 
 For an immutable runtime, the Dockerfile pins the official Python 3.14.2 multi-platform image by digest. The running container needs no network access.
 
@@ -77,4 +77,15 @@ The stress generator adds correlated price gaps, volume shortages, missing quote
 
 All basis-point fields take integers from 0 to 10,000. A drawdown stop of 0 pauses buys after any drawdown. Price, initial cash, and quoted volume accept up to 10¹⁵ in their respective units. The input loader rejects duplicate JSON keys, unknown fields or identifiers, and out-of-order dates. The scheduler operates on arbitrary assets, clients, and sleeve names from the input.
 
-Run `make submission` from the frozen checkout to render the Problem 5 technical report with its exact Git commit SHA. The annotated `submission-problem-5` tag also carries the rendered report.
+Run `make submission` from the frozen checkout to render the Problem 5 technical report with its exact Git commit SHA. The annotated `submission-problem-5-dashboard` tag also carries the rendered report.
+
+## Interactive dashboard
+
+Open `portfolio-dashboard.html` after `make run`. The HTML embeds daily closes and account results from the same audited run as the JSON summary. Generated markets include a second scenario for baseline/stress comparison. An input file displays only the supplied scenario. Both modes work offline.
+
+```sh
+make run ARGS='--seed 19 --audit audit.jsonl --output summary.json'
+make run ARGS='--input scenario.json --dashboard evaluation.html'
+```
+
+`make dashboard` also runs the integrated evaluation. To produce only the JSON output, run `PYTHONPATH=src python3 -m portfolio run`. The container supports the same `run --dashboard PATH` option using a writable mounted output directory.

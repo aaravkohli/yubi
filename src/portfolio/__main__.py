@@ -9,6 +9,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from .audit import AuditError
+from .dashboard import run_book, write_dashboard
 from .engine import simulate
 from .scenario import encode, load, synthetic
 
@@ -33,6 +34,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="run the simulated portfolio agents and reconcile their fills")
     _generation_arguments(run)
+    run.add_argument("--dashboard", type=Path, help="write an offline interactive HTML report")
     run.add_argument("--input", type=Path, help="read an evaluation scenario from JSON")
     logs = run.add_mutually_exclusive_group()
     logs.add_argument("--audit", type=Path, help="write canonical audit JSON Lines")
@@ -50,9 +52,9 @@ def main() -> int:
             return 0
         if args.input and (args.stress or args.seed != 7 or args.accounts != 50 or args.sessions != 504):
             parser.error("--input cannot be combined with synthetic scenario settings")
-        paths = [p.resolve() for p in (args.input, args.audit, args.verify_audit, args.output) if p is not None]
+        paths = [p.resolve() for p in (args.input, args.audit, args.verify_audit, args.output, args.dashboard) if p is not None]
         if len(paths) != len(set(paths)):
-            parser.error("scenario, audit, and summary paths must be distinct")
+            parser.error("scenario, audit, dashboard, and summary paths must be distinct")
 
         scenario = load(args.input) if args.input else synthetic(args.seed, args.accounts, args.sessions, args.stress)
         with ExitStack() as stack:
@@ -70,9 +72,23 @@ def main() -> int:
                     if replay.readline() != line:
                         raise AuditError(f"audit mismatch on line {line_number}")
 
-            result = simulate(scenario, record, per_account=args.per_account)
+            if args.dashboard:
+                primary = run_book(scenario, record)
+                result = primary["summary"].copy()
+                if not args.per_account:
+                    result.pop("account_results")
+            else:
+                result = simulate(scenario, record, per_account=args.per_account)
             if replay is not None and replay.readline():
                 raise AuditError("audit has extra records after the final session")
+        if args.dashboard:
+            if args.input:
+                runs = {"Evaluation input": primary}
+            else:
+                name, other = ("Stress", "Baseline") if args.stress else ("Baseline", "Stress")
+                comparison = synthetic(args.seed, args.accounts, args.sessions, not args.stress)
+                runs = {name: primary, other: run_book(comparison)}
+            write_dashboard(args.dashboard, None if args.input else args.seed, runs)
         _write(result, args.output)
         return 0
     except (AuditError, TypeError, ValueError, OSError) as error:

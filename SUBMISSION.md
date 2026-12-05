@@ -23,7 +23,7 @@ Headroom and drift bands sacrifice some capital deployment and responsiveness in
 
 ## 3. User Interface Design
 
-The CLI runs the bundled or evaluator-supplied scenario with one command. It emits a JSON summary and can include per-account results and a JSON Lines journal. An audit verification mode replays and compares the journal byte for byte.
+One command runs the bundled or evaluator-supplied scenario and builds an offline dashboard for inspecting NAV, client holdings, and session exceptions. It emits a JSON summary and can include per-account results and a JSON Lines journal. An audit verification mode replays and compares the journal byte for byte.
 
 ## 4. System Architecture & Technical Approach
 

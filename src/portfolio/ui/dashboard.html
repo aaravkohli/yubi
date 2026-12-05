@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yubi · Portfolio monitor</title>
+    <style>
+      /* STYLES */
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <i aria-hidden="true"></i>yubi<span>Portfolio monitor</span>
+        </div>
+        <span class="status"><b></b> Audited simulation</span>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">Portfolio management</p>
+          <h1>Portfolio overview</h1>
+          <p id="period"></p>
+        </div>
+        <div class="scenario">
+          <label for="scenario">Scenario</label
+          ><select id="scenario"></select>
+        </div>
+      </div>
+      <section
+        class="metrics"
+        aria-label="Portfolio metrics"
+        id="metrics"
+      ></section>
+      <div class="analysis">
+        <section class="chartpanel">
+          <div class="sectionhead">
+            <div>
+              <p class="eyebrow">Performance</p>
+              <h2>Portfolio value</h2>
+            </div>
+            <div id="ranges" aria-label="Chart range">
+              <button data-range="63">3M</button
+              ><button data-range="252">1Y</button
+              ><button data-range="all" aria-pressed="true">All</button>
+            </div>
+          </div>
+          <div class="chartbox">
+            <canvas
+              id="curve"
+              tabindex="0"
+              aria-label="Closing portfolio value by session. Use left and right arrow keys to inspect values."
+            ></canvas>
+          </div>
+          <div id="readout" aria-live="polite"></div>
+        </section>
+        <section class="auditpanel">
+          <p class="eyebrow">Risk controls</p>
+          <h2>Compliance review</h2>
+          <div id="audit"></div>
+          <button id="inspect">
+            View exception log <span aria-hidden="true">↗</span>
+          </button>
+        </section>
+      </div>
+      <section class="book">
+        <div class="sectionhead">
+          <div>
+            <p class="eyebrow">Client portfolios</p>
+            <h2>Account book</h2>
+          </div>
+          <label class="search"
+            >Find account
+            <input id="search" type="search" placeholder="Client ID"
+          /></label>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Closing value</th>
+                <th>Return</th>
+                <th>Max drawdown</th>
+                <th>Fills</th>
+              </tr>
+            </thead>
+            <tbody id="accounts"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="count"></span>
+          <div>
+            <button id="prev">Previous</button> <button id="next">Next</button>
+          </div>
+        </div>
+      </section>
+      <footer>Yubi portfolio simulation <span id="seed"></span></footer>
+    </main>
+    <dialog id="detail">
+      <div class="dialoghead">
+        <h2 id="dialogtitle"></h2>
+        <button id="dismiss" aria-label="Close details">Close</button>
+      </div>
+      <div id="dialogbody"></div>
+    </dialog>
+    <script id="data" type="application/json">
+      /* DATA */
+    </script>
+    <script>
+      /* SCRIPT */
+    </script>
+  </body>
+</html>
