@@ -39,7 +39,15 @@
           <div class="sectionhead">
             <div>
               <p class="eyebrow">Performance</p>
-              <h2>Portfolio value</h2>
+              <h2>Portfolio performance</h2>
+              <label
+                >Measure
+                <select id="measure">
+                  <option value="nav">Portfolio value</option>
+                  <option value="drawdown">Drawdown (%)</option>
+                  <option value="fills">Daily fills</option>
+                </select></label
+              >
             </div>
             <div id="ranges" aria-label="Chart range">
               <button data-range="63">3M</button
@@ -51,10 +59,13 @@
             <canvas
               id="curve"
               tabindex="0"
-              aria-label="Closing portfolio value by session. Use left and right arrow keys to inspect values."
+              aria-label="Selected performance measure by session. Use left and right arrows to inspect values and Enter to view trades."
             ></canvas>
           </div>
-          <div id="readout" aria-live="polite"></div>
+          <div class="session-tools">
+            <div id="readout" aria-live="polite"></div>
+            <button id="day-trades">Inspect session trades</button>
+          </div>
         </section>
         <section class="auditpanel">
           <p class="eyebrow">Risk controls</p>
@@ -65,6 +76,10 @@
           </button>
         </section>
       </div>
+      <details class="book allocation">
+        <summary>Closing asset allocation</summary>
+        <div id="allocation-rows"></div>
+      </details>
       <section class="book">
         <div class="sectionhead">
           <div>
@@ -94,6 +109,62 @@
           <span id="count"></span>
           <div>
             <button id="prev">Previous</button> <button id="next">Next</button>
+          </div>
+        </div>
+      </section>
+      <section
+        class="book tradebook"
+        id="trades"
+        aria-labelledby="tradeheading"
+      >
+        <div class="sectionhead">
+          <div>
+            <p class="eyebrow">Execution journal</p>
+            <h2 id="tradeheading" tabindex="-1">Trade explorer</h2>
+          </div>
+          <button id="reset-trades">Clear filters</button>
+        </div>
+        <div class="filters">
+          <label
+            >Account
+            <select id="trade-account"></select
+          ></label>
+          <label
+            >Asset
+            <select id="trade-symbol"></select
+          ></label>
+          <label
+            >Side
+            <select id="trade-side">
+              <option value="">Both sides</option>
+              <option value="buy">Buy</option>
+              <option value="sell">Sell</option>
+            </select></label
+          >
+          <label>Session <input id="trade-day" type="date" /></label>
+        </div>
+        <p id="trade-totals" aria-live="polite"></p>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Session</th>
+                <th>Account</th>
+                <th>Asset</th>
+                <th>Side</th>
+                <th>Shares</th>
+                <th>Price</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody id="trade-rows"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="trade-count"></span>
+          <div>
+            <button id="trade-prev">Previous</button>
+            <button id="trade-next">Next</button>
           </div>
         </div>
       </section>

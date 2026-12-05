@@ -36,6 +36,11 @@ function show(title, content) {
   el("detail").showModal();
 }
 function accountDetails(id, account) {
+  const trades = node("button", "View account trades");
+  trades.onclick = () => {
+    el("detail").close();
+    drillIntoTrades("trade-account", id);
+  };
   const holdings = Object.entries(account.ending_shares);
   show(id, [
     row("Closing portfolio value", money(account.ending_nav_cents)),
@@ -45,6 +50,7 @@ function accountDetails(id, account) {
       "Sessions with a closing exception",
       number(account.exposure_exception_sessions),
     ),
+    trades,
     node("h3", "Closing holdings"),
     ...(holdings.length
       ? holdings.map(([symbol, units]) =>
@@ -110,6 +116,181 @@ function exceptionLog() {
     entries.length ? entries : [node("p", "No exposure exceptions recorded.")],
   );
 }
+let tradePage = 0;
+let filteredFills = [];
+let displayedDay;
+let drawdowns;
+
+function options(id, label, values) {
+  el(id).replaceChildren(new Option(label, ""));
+  for (const value of values) el(id).add(new Option(value, value));
+}
+
+function resetTradeFilters() {
+  for (const id of ["trade-day", "trade-account", "trade-symbol", "trade-side"])
+    el(id).value = "";
+}
+
+function allocationRows() {
+  const values = new Map();
+  let cash = 0;
+  for (const account of Object.values(run.summary.account_results)) {
+    cash += account.ending_cash_cents;
+    for (const [symbol, units] of Object.entries(account.ending_shares)) {
+      const price = run.instruments[symbol].mark.price_cents;
+      values.set(symbol, (values.get(symbol) || 0) + units * price);
+    }
+  }
+  const positions = [...values.entries()].map(([symbol, value]) => {
+    const asset = run.instruments[symbol];
+    return {
+      symbol,
+      value,
+      label:
+        asset.sleeve +
+        " · Tier " +
+        asset.risk_tier +
+        " · Mark " +
+        date(asset.mark.day),
+    };
+  });
+  positions.push({ symbol: null, value: cash, label: "Cash balance" });
+  positions.sort((a, b) => b.value - a.value);
+  el("allocation-rows").replaceChildren(
+    ...positions.map((position) => {
+      const weight = (100 * position.value) / run.summary.ending_nav_cents;
+      const item = node("div", "", "allocation-row");
+      const symbol = node(
+        position.symbol === null ? "strong" : "button",
+        position.symbol ?? "Cash",
+        "asset-name",
+      );
+      if (position.symbol !== null)
+        symbol.onclick = () => drillIntoTrades("trade-symbol", position.symbol);
+      const bar = document.createElement("progress");
+      bar.max = 100;
+      bar.value = weight;
+      bar.setAttribute(
+        "aria-label",
+        (position.symbol ?? "Cash") + " allocation",
+      );
+      item.append(
+        symbol,
+        node("small", position.label),
+        bar,
+        node("span", weight.toFixed(2) + "% · " + money(position.value)),
+      );
+      return item;
+    }),
+  );
+}
+
+function filterTrades() {
+  const account = el("trade-account").value;
+  const symbol = el("trade-symbol").value;
+  const side = el("trade-side").value;
+  const day = el("trade-day").value;
+  filteredFills = run.fills
+    .filter(
+      (fill) =>
+        (!account || fill.account_id === account) &&
+        (!symbol || fill.symbol === symbol) &&
+        (!side || fill.side === side) &&
+        (!day || fill.day === day),
+    )
+    .reverse();
+  let notional = 0,
+    fees = 0;
+  for (const fill of filteredFills) {
+    notional += fill.price_cents * fill.units;
+    fees += fill.fee_cents;
+  }
+  el("trade-totals").textContent =
+    number(filteredFills.length) +
+    " fills · " +
+    money(notional) +
+    " traded · " +
+    money(fees) +
+    " fees";
+  tradePage = 0;
+  tradeRows();
+}
+
+function tradeRows() {
+  const start = tradePage * pageSize;
+  const body = el("trade-rows");
+  body.replaceChildren();
+  for (const fill of filteredFills.slice(start, start + pageSize)) {
+    const tr = document.createElement("tr");
+    const dateCell = document.createElement("td");
+    const detail = node("button", date(fill.day), "asset-name");
+    detail.title = "View execution details";
+    detail.onclick = () =>
+      show("Execution details", [
+        row("Session", date(fill.day)),
+        row("Order ID", fill.order_id),
+        row("Account", fill.account_id),
+        row("Asset", fill.symbol),
+        row("Side", fill.side),
+        row("Shares traded", number(fill.units)),
+        row("Price per share", money(fill.price_cents)),
+        row("Trade value", money(fill.units * fill.price_cents)),
+        row("Fee", money(fill.fee_cents)),
+        row("Cash after fill", money(fill.cash_after_cents)),
+        row("Shares held after fill", number(fill.units_after)),
+        row("Account revision", number(fill.revision)),
+      ]);
+    dateCell.append(detail);
+    tr.append(dateCell);
+    for (const value of [
+      fill.account_id,
+      fill.symbol,
+      fill.side,
+      number(fill.units),
+      money(fill.price_cents),
+      money(fill.fee_cents),
+    ]) {
+      tr.append(node("td", value));
+    }
+    body.append(tr);
+  }
+  el("trade-count").textContent = filteredFills.length
+    ? start +
+      1 +
+      "–" +
+      Math.min(start + pageSize, filteredFills.length) +
+      " of " +
+      number(filteredFills.length)
+    : "No fills match these filters.";
+  el("trade-prev").disabled = tradePage === 0;
+  el("trade-next").disabled = start + pageSize >= filteredFills.length;
+}
+
+function drillIntoTrades(control, value) {
+  resetTradeFilters();
+  el(control).value = value;
+  filterTrades();
+  el("tradeheading").focus();
+  el("trades").scrollIntoView({ block: "start" });
+}
+
+for (const id of ["trade-day", "trade-account", "trade-symbol", "trade-side"])
+  el(id).onchange = filterTrades;
+el("reset-trades").onclick = () => {
+  resetTradeFilters();
+  filterTrades();
+};
+el("trade-prev").onclick = () => {
+  tradePage--;
+  tradeRows();
+};
+el("trade-next").onclick = () => {
+  tradePage++;
+  tradeRows();
+};
+el("day-trades").onclick = () => drillIntoTrades("trade-day", displayedDay);
+el("measure").onchange = draw;
+
 const canvas = el("curve");
 const axisFormat = new Intl.NumberFormat("en-US", {
   notation: "compact",
@@ -127,8 +308,16 @@ function draw() {
   canvas.height = Math.round(height * ratio);
   const ctx = canvas.getContext("2d");
   ctx.scale(ratio, ratio);
-  const values = series.map((d) => d.nav_cents / 100);
-  const pad = Math.max(1, (Math.max(...values) - Math.min(...values)) * 0.09);
+  const measure = el("measure").value;
+  const values = series.map((d) => {
+    if (measure === "drawdown") return drawdowns.get(d.day);
+    if (measure === "fills") return d.fills;
+    return d.nav_cents / 100;
+  });
+  const pad = Math.max(
+    measure === "drawdown" ? 0.05 : 1,
+    (Math.max(...values) - Math.min(...values)) * 0.09,
+  );
   const min = Math.min(...values) - pad,
     max = Math.max(...values) + pad;
   const bottom = height - 25;
@@ -170,14 +359,37 @@ function draw() {
   ctx.arc(x(i), y(values[i]), 4, 0, Math.PI * 2);
   ctx.fillStyle = "#007560";
   ctx.fill();
-  el("readout").textContent =
-    date(series[i].day) + "  ·  Closing value " + money(series[i].nav_cents);
+  displayedDay = series[i].day;
+  const labels = {
+    nav: "Closing value " + money(series[i].nav_cents),
+    fills: number(series[i].fills) + " fills",
+    drawdown: drawdowns.get(displayedDay).toFixed(2) + "% drawdown",
+  };
+  el("readout").textContent = date(displayedDay) + " · " + labels[measure];
 }
 function render() {
   run = data.runs[el("scenario").value];
   page = 0;
   point = null;
   const s = run.summary;
+  let peak = s.initial_nav_cents;
+  drawdowns = new Map(
+    run.closes.map((close) => {
+      peak = Math.max(peak, close.nav_cents);
+      return [close.day, (100 * (peak - close.nav_cents)) / peak];
+    }),
+  );
+  options("trade-account", "All accounts", Object.keys(s.account_results));
+  options(
+    "trade-symbol",
+    "All traded assets",
+    Array.from(new Set(run.fills.map((f) => f.symbol))).sort(),
+  );
+  el("trade-day").min = s.first_session;
+  el("trade-day").max = s.last_session;
+  resetTradeFilters();
+  filterTrades();
+  allocationRows();
   el("period").textContent =
     date(s.first_session) +
     " – " +
@@ -256,11 +468,12 @@ canvas.onpointermove = (event) => {
   );
   draw();
 };
-canvas.onpointerleave = () => {
-  point = null;
-  draw();
-};
+canvas.onclick = () => drillIntoTrades("trade-day", displayedDay);
 canvas.onkeydown = (event) => {
+  if (event.key === "Enter") {
+    drillIntoTrades("trade-day", displayedDay);
+    return;
+  }
   if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
   event.preventDefault();
   const last = Math.min(run.closes.length, range) - 1;

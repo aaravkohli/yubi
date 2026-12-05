@@ -25,7 +25,16 @@ class DashboardTests(unittest.TestCase):
             runs = dashboard_payload(report)["runs"]
             self.assertEqual(list(runs), ["Stress", "Baseline"])
             self.assertEqual(runs["Stress"]["summary"], json.loads(output))
-            events = map(json.loads, journal.read_text().splitlines())
+            events = list(map(json.loads, journal.read_text().splitlines()))
+            book = runs["Stress"]
+            self.assertEqual(book["fills"], [event for event in events if event["kind"] == "fill"])
+            self.assertEqual(sum(fill["fee_cents"] for fill in book["fills"]), book["summary"]["fees_cents"])
+            positions = book["instruments"]
+            accounts = book["summary"]["account_results"].values()
+            marked_value = sum(a["ending_cash_cents"] + sum(
+                units * positions[symbol]["mark"]["price_cents"] for symbol, units in a["ending_shares"].items()
+            ) for a in accounts)
+            self.assertEqual(marked_value, book["summary"]["ending_nav_cents"])
             self.assertEqual(runs["Stress"]["closes"], [event for event in events if event["kind"] == "close"])
             replay = subprocess.check_output([*args, "--verify-audit", str(journal)])
             self.assertEqual(json.loads(replay)["audit_sha256"], runs["Stress"]["summary"]["audit_sha256"])
