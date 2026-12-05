@@ -77,4 +77,4 @@ The stress generator adds correlated price gaps, volume shortages, missing quote
 
 All basis-point fields take integers from 0 to 10,000. A drawdown stop of 0 pauses buys after any drawdown. Price, initial cash, and quoted volume accept up to 10¹⁵ in their respective units. The input loader rejects duplicate JSON keys, unknown fields or identifiers, and out-of-order dates. The scheduler operates on arbitrary assets, clients, and sleeve names from the input.
 
-Run `make submission` from the frozen checkout to render the technical report with its exact Git commit SHA. The annotated `submission` tag also carries the rendered report.
+Run `make submission` from the frozen checkout to render the Problem 5 technical report with its exact Git commit SHA. The annotated `submission-problem-5` tag also carries the rendered report.

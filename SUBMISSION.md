@@ -1,4 +1,4 @@
-# Submission Header: Problem 10 – Autonomous Portfolio Management System
+# Submission Header: Problem 5 – Autonomous Portfolio Management System
 
 Candidate Name: Aarav Kohli
 
@@ -43,4 +43,4 @@ The model uses a linear risk proxy, fixed fees, and quoted prices with shared ca
 
 ## 8. AI Assistance Audit Log
 
-OpenAI Codex (GPT-6) assisted with design, code, tests, and documentation. Its first gate measured a newly restricted holding as a fraction of NAV. Commission on an unrelated exit reduced NAV and made an unchanged restricted position appear to worsen, blocking both liquidations. A regression with two newly banned assets reproduced the failure. The gate and independent auditor now compare restricted units directly and preserve exact NAV-ratio comparisons for weight limits.
+OpenAI Codex (GPT-6) assisted with design, implementation, tests, and documentation. A regression test caught an error in the initial compliance gate. Exit fees reduced NAV, making a second newly restricted holding appear larger as a percentage of NAV and blocking the sale. The gate and independent auditor now check restricted holdings in shares and use exact NAV ratios for weight limits.
