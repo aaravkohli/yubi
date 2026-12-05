@@ -1,0 +1,9 @@
+FROM python:3.14.2-slim-bookworm@sha256:e87711ef5c86aaeaa7031718a69db79d334d94c545c709583f651b8185870941
+WORKDIR /app
+ENV PYTHONPATH=/app/src \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+COPY --chown=65532:65532 src /app/src
+USER 65532:65532
+ENTRYPOINT ["python", "-m", "portfolio"]
+CMD ["run"]
