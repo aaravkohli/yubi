@@ -16,6 +16,23 @@ For an immutable runtime, the Dockerfile pins the official Python 3.14.2 multi-p
 docker build -t yubi-portfolio . && docker run --rm --network none yubi-portfolio
 ```
 
+## Reference run
+
+The default seed 7 report contains two simulated paths. The CLI summary and optional journal describe the primary path, which defaults to Baseline. Use `--stress` to make Stress the primary path. Switching the scenario in the browser changes the data shown throughout the report.
+
+| Result across 50 accounts and 504 sessions | Baseline | Stress |
+| --- | ---: | ---: |
+| Audited fills | 25,193 | 11,097 |
+| Aggregate return after fees | +10.56% | −19.04% |
+| Maximum aggregate drawdown | 4.25% | 20.94% |
+| Fill-caused compliance breaches | 0 | 0 |
+| Unsuitable executions | 0 | 0 |
+| Account-sessions outside exposure limits at open | 5 | 178 |
+| Account-sessions outside exposure limits at close | 0 | 60 |
+| Account-sessions with stale valuations | 0 | 825 |
+
+An account contributes at most one count to each exception row per session, even if it exceeds several limits. The stress journal identifies the affected accounts and whether their exceptions persisted at close.
+
 ## Agent workflow
 
 ```mermaid
@@ -29,7 +46,8 @@ flowchart LR
     Execution --> Ledger["Account ledger and venue capacity"]
     Ledger --> Audit["Independent audit agent"]
     Feed --> Audit
-    Audit --> Output["Summary and optional JSONL journal"]
+    Audit --> Output["JSON summary and optional JSONL journal"]
+    Audit --> Dashboard["Offline dashboard with fills and session closes"]
 ```
 
 1. The market agent updates executable marks, while allocation scores use prices observed through the previous completed session. Missing or halted quotes affect execution eligibility immediately.
@@ -77,15 +95,30 @@ The stress generator adds correlated price gaps, volume shortages, missing quote
 
 All basis-point fields take integers from 0 to 10,000. A drawdown stop of 0 pauses buys after any drawdown. Price, initial cash, and quoted volume accept up to 10¹⁵ in their respective units. The input loader rejects duplicate JSON keys, unknown fields or identifiers, and out-of-order dates. The scheduler operates on arbitrary assets, clients, and sleeve names from the input.
 
-Run `make submission` from the frozen checkout to render the Problem 5 technical report with its exact Git commit SHA. The annotated `submission-problem-5-explorer` tag also carries the rendered report.
+## Inspect a trade in the dashboard
 
-## Interactive dashboard
+1. Open `portfolio-dashboard.html` and choose Baseline or Stress. For an evaluator-supplied JSON file, the dashboard shows the supplied path.
+2. Choose portfolio value, drawdown, or daily fills. Focus the chart and use the arrow keys to move through sessions. Press Enter or select **Inspect session trades** to open the executions for the selected day.
+3. Narrow the trade explorer by account, asset, side, or session. Its total traded value and fees update across all matching fills. Select a fill's date to inspect the execution price, order ID, account revision, and cash and shares after settlement.
+4. To start from a position, expand **Closing asset allocation** and select an instrument. To investigate a limit, open **View exception log** and use its account and date in the trade explorer.
 
-Open `portfolio-dashboard.html` after `make run`. The HTML embeds daily closes and account results from the same audited run as the JSON summary. Generated markets include a second scenario for baseline/stress comparison. An input file displays only the supplied scenario. Switch between NAV, drawdown, and daily fills. Select a chart session, account, or closing asset allocation to see its executions. The trade explorer filters by account, asset, side, and date and recalculates matched notional and fees. The report embeds all fills locally, so file size grows with trading activity. Both modes work offline.
+The standalone HTML embeds the data it displays, so it works offline and its size grows with trading activity. `make dashboard` runs the same evaluation as `make run`.
+
+## Save and verify a run
+
+The first command writes the primary summary and journal alongside the dashboard. The second regenerates the same primary scenario and verifies every journal record in sequence. Both commands use seed 7.
 
 ```sh
-make run ARGS='--seed 19 --audit audit.jsonl --output summary.json'
-make run ARGS='--input scenario.json --dashboard evaluation.html'
+make run ARGS='--output summary.json --audit audit.jsonl'
+PYTHONPATH=src python3 -m portfolio run --verify-audit audit.jsonl
 ```
 
-`make dashboard` also runs the integrated evaluation. To produce only the JSON output, run `PYTHONPATH=src python3 -m portfolio run`. The container supports the same `run --dashboard PATH` option using a writable mounted output directory.
+The baseline reference audit SHA-256 is `d6fbb79b27d5177c76b334a8e809e611aa1677c7aa2123ea1c54082a63aec5f4`. Use `audit_sha256` to compare replays across machines. To produce a custom dashboard, pass `--input scenario.json --dashboard evaluation.html` to the run command. In Docker, use a writable mounted directory for any requested output files.
+
+## Submission report
+
+Run `make submission` from the frozen checkout to print the report with its exact commit SHA. The annotated `submission-problem-5-final` tag contains the rendered report. To read that copy directly after cloning the repository, use the following command.
+
+```sh
+git for-each-ref --format='%(contents)' refs/tags/submission-problem-5-final
+```

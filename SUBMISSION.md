@@ -23,11 +23,11 @@ Headroom and drift bands sacrifice some capital deployment and responsiveness in
 
 ## 3. User Interface Design
 
-One command runs the bundled or evaluator-supplied scenario and builds an offline dashboard for inspecting NAV, drawdowns, closing asset weights, and session exceptions. Selecting a session, holding, or account opens its audited trade history, including post-fill cash and inventory. It emits a JSON summary and can include per-account results and a JSON Lines journal. An audit verification mode replays and compares the journal byte for byte.
+Run `make run` and open `portfolio-dashboard.html`. Select a session, account, or holding to inspect executions. The trade explorer reports matched notional and fees and exposes post-fill cash and inventory. For generated scenarios, the dashboard includes baseline and stress paths. The CLI summary and optional JSON Lines audit journal describe the primary path. Replay verifies each record in sequence.
 
 ## 4. System Architecture & Technical Approach
 
-The market agent calculates lagged exponentially weighted return and move magnitude. The allocation agent ranks admissible assets by bounded signal and asset risk, then allocates residual basis points under cash, symbol, sleeve, and risk budgets. Risk is the sum of risk-weighted position values divided by account NAV. The execution agent and compliance gate approve and commit exact integer-cent fills. A separate audit agent reconstructs balances, exposure, turnover, and volume from the same session inputs and the append-only fill sequence. Dictionaries key state by account and symbol for direct access; canonical JSON and session priority rotation make replay deterministic.
+The market agent calculates lagged exponentially weighted return and move magnitude. The allocation agent ranks admissible assets by bounded signal and asset risk, then allocates residual basis points under cash, symbol, sleeve, and risk budgets. Risk is the sum of risk-weighted position values divided by account NAV. The execution agent and compliance gate approve and commit exact integer-cent fills. A separate audit agent reconstructs balances, exposure, turnover, and volume from the same session inputs and the append-only fill sequence. Dictionaries index accounts and symbols. Canonical JSON and session priority rotation make replay deterministic.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
@@ -35,7 +35,9 @@ Each fill preserves nonnegative cash, nonnegative whole shares, and NAV conserva
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-On Apple M2 (8 cores, 16 GB), macOS 27.2.1 and CPython 3.14.2, the 12-asset synthetic workloads used 504 sessions, a five-basis-point fee, and 10% volume participation. Across seeds 7, 19, and 43 with 50 clients, baseline median runtime was 2.30 s with a 6.84 ms median per-run p95 session. Aggregate returns were 10.56–12.89% versus 0% for all cash, with annualized Sharpe of 1.16–1.37 at a zero risk-free rate. Stress median runtime was 1.63 s, with drawdowns of 19.16–20.94% and 60–156 closing passive exception account-sessions per run. The 500-client run took 21.37 s with 62.85 ms p95. All 382,574 fills passed independent replay, with zero fill-caused breaches and zero unsuitable executions.
+The seed 7 baseline recorded 25,193 fills. All five opening exposure exceptions cleared by session close. The paired stress run recorded 11,097 fills and 60 account-sessions with outstanding closing exceptions.
+
+In simulation benchmarks on Apple M2 (8 cores, 16 GB), macOS 27.2.1 and CPython 3.14.2, the 12-asset synthetic workloads used 504 sessions, a five-basis-point fee, and 10% volume participation. Across seeds 7, 19, and 43 with 50 clients, baseline median runtime was 2.30 s with a 6.84 ms median per-run p95 session. Aggregate returns were 10.56–12.89% versus 0% for all cash, with annualized Sharpe of 1.16–1.37 at a zero risk-free rate. Stress median runtime was 1.63 s, with drawdowns of 19.16–20.94% and 60–156 closing passive exception account-sessions per run. The 500-client run took 21.37 s with 62.85 ms p95. All 382,574 fills passed independent replay, with zero fill-caused breaches and zero unsuitable executions.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
